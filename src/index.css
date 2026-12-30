@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  /* Subtle custom scrollbars matching the Stitch palette */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #CBC3D4;
+    border-radius: 9999px;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: #4A4452;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #7B7483;
+  }
+}
+
+/* KaTeX polish inside light/dark modes */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+  margin: 0.5rem 0 !important;
+}
+
+.dark .katex {
+  color: #E7E0EA;
+}
+
+.math-prose p {
+  margin-bottom: 0.45rem;
+}
+
+.math-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.math-prose ul,
+.math-prose ol {
+  margin: 0.35rem 0 0.55rem 1.25rem;
+}
+
+.math-prose ul {
+  list-style-type: disc;
+}
+
+.math-prose ol {
+  list-style-type: decimal;
+}
+
+.math-prose li {
+  margin-bottom: 0.2rem;
+}
+
+.math-prose pre {
+  overflow-x: auto;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  margin: 0.5rem 0;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 0.82rem;
+}
+
+.math-prose code {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 0.85em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
