@@ -1,9 +1,41 @@
 import { useState, useEffect, useCallback } from 'react';
 
 const STORAGE_KEY = 'jee-excilene-main-store-v1';
+const USERS_KEY = 'jee-excilene-users-v1';
+
+async function hashPassword(password) {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const data = new TextEncoder().encode(password);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return password;
+}
+
+function loadUsers() {
+  try {
+    const raw = localStorage.getItem(USERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUsers(users) {
+  try {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  } catch {
+    // Ignore quota errors gracefully
+  }
+}
 
 const DEFAULT_STATE = {
   theme: 'light',
+  authUser: null,
   profile: {
     name: 'Aarav',
     fullName: 'Aarav Sharma',
@@ -162,6 +194,80 @@ export function useStore() {
     }));
   }, []);
 
+  const registerUser = useCallback(async ({ fullName, email, password, targetYear, batch }) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const trimmedName = fullName.trim();
+    const users = loadUsers();
+
+    if (users.some((u) => u.email === normalizedEmail)) {
+      throw new Error('An account with this email already exists.');
+    }
+
+    const passwordHash = await hashPassword(password);
+    const firstName = trimmedName.split(/\s+/)[0] || trimmedName;
+    const newUser = {
+      id: `user-${Date.now()}`,
+      email: normalizedEmail,
+      fullName: trimmedName,
+      name: firstName,
+      targetYear: targetYear || '2027',
+      batch: batch || 'Class 12 · JEE Main',
+      passwordHash,
+      createdAt: Date.now(),
+    };
+
+    saveUsers([...users, newUser]);
+
+    const { passwordHash: _ignored, ...safeUser } = newUser;
+    setState((prev) => ({
+      ...prev,
+      authUser: safeUser,
+      profile: {
+        ...prev.profile,
+        name: firstName,
+        fullName: trimmedName,
+        targetYear: newUser.targetYear,
+        batch: newUser.batch,
+      },
+    }));
+    return safeUser;
+  }, []);
+
+  const loginUser = useCallback(async ({ email, password }) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const users = loadUsers();
+    const found = users.find((u) => u.email === normalizedEmail);
+    if (!found) {
+      throw new Error('No account found with this email. Please register first.');
+    }
+
+    const passwordHash = await hashPassword(password);
+    if (found.passwordHash !== passwordHash) {
+      throw new Error('Incorrect password. Please try again.');
+    }
+
+    const { passwordHash: _ignored, ...safeUser } = found;
+    setState((prev) => ({
+      ...prev,
+      authUser: safeUser,
+      profile: {
+        ...prev.profile,
+        name: safeUser.name,
+        fullName: safeUser.fullName,
+        targetYear: safeUser.targetYear || prev.profile.targetYear,
+        batch: safeUser.batch || prev.profile.batch,
+      },
+    }));
+    return safeUser;
+  }, []);
+
+  const logoutUser = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      authUser: null,
+    }));
+  }, []);
+
   return {
     state,
     toggleTheme,
@@ -174,5 +280,8 @@ export function useStore() {
     updateGeminiConfig,
     setChatMessages,
     resetProgress,
+    registerUser,
+    loginUser,
+    logoutUser,
   };
 }

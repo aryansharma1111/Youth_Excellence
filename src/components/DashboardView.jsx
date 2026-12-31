@@ -34,7 +34,6 @@ export function DashboardView({
   onOpenChapter,
   onOpenSession,
   onStartMock,
-  onOpenBot,
 }) {
   const [activeSubject, setActiveSubject] = useState('physics');
   const [activeUnit, setActiveUnit] = useState('All');
@@ -701,15 +700,7 @@ export function DashboardView({
                 5 rapid-fire JEE Main questions each from Physics, Chemistry &amp; Maths to build exam-day accuracy.
               </p>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => onOpenBot('Give me a 10-minute rapid revision strategy for JEE Main Physics, Chemistry, and Maths high-weightage chapters.')}
-                className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary dark:text-dark-primary hover:text-light-secondary dark:hover:text-dark-secondary transition-colors"
-              >
-                <Sparkles className="w-4 h-4" />
-                Ask Gemini Strategy
-              </button>
+            <div className="flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => {

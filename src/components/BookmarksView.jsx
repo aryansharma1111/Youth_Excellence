@@ -9,7 +9,6 @@ export function BookmarksView({
   notes,
   onToggleBookmark,
   onOpenChapter,
-  onAskGeminiQuestion,
 }) {
   const [subjFilter, setSubjFilter] = useState('all');
 
@@ -91,13 +90,6 @@ export function BookmarksView({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onAskGeminiQuestion(q)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> Ask Gemini
-                    </button>
                     <button
                       type="button"
                       onClick={() => onToggleBookmark(q.id)}

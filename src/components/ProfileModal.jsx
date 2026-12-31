@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, RotateCcw, Download } from 'lucide-react';
+import { X, RotateCcw, Download, LogOut, LogIn } from 'lucide-react';
 import { estimatePercentile } from '../data/questions';
 
 export function ProfileModal({
@@ -12,6 +12,9 @@ export function ProfileModal({
   bookmarks,
   mockHistory,
   onResetProgress,
+  authUser,
+  onLogout,
+  onOpenAuth,
 }) {
   const [tab, setTab] = useState('details');
   if (!open) return null;
@@ -83,7 +86,7 @@ export function ProfileModal({
                 {profile.fullName}
               </h2>
               <p className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                JEE Main {profile.targetYear} · {profile.targetGoal}
+                {authUser?.email ? `${authUser.email} · ` : ''}JEE Main {profile.targetYear} · {profile.targetGoal}
               </p>
             </div>
           </div>
@@ -267,13 +270,38 @@ export function ProfileModal({
         )}
 
         <div className="pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary"
-          >
-            <Download className="w-3.5 h-3.5" /> Export Progress JSON
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary"
+            >
+              <Download className="w-3.5 h-3.5" /> Export Progress JSON
+            </button>
+            {authUser ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onLogout();
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-secondary hover:text-light-secondary"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Sign Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth('login');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-95"
+              >
+                <LogIn className="w-3.5 h-3.5" /> Sign In / Register
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => {

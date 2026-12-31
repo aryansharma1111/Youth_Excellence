@@ -6,11 +6,11 @@ import { ChapterPractice } from './components/ChapterPractice';
 import { MockTestView } from './components/MockTestView';
 import { BookmarksView } from './components/BookmarksView';
 import { ProfileModal } from './components/ProfileModal';
-import { GeminiBotWidget } from './components/GeminiBotWidget';
+import { AuthPage } from './components/AuthPage';
+import { GeneralChatBot } from './components/GeneralChatBot';
 import { useStore } from './hooks/useStore';
 import { CHAPTERS, EXAM_SESSIONS } from './data/syllabus';
 import { ALL_QUESTIONS } from './data/questions';
-import { checkServerGeminiHealth } from './lib/gemini';
 
 export default function App() {
   const {
@@ -23,30 +23,38 @@ export default function App() {
     addMockResult,
     updateProfile,
     updateGeminiConfig,
-    setChatMessages,
     resetProgress,
+    registerUser,
+    loginUser,
+    logoutUser,
   } = useStore();
 
-  // Views: 'chapters' | 'years' | 'practice' | 'mock' | 'bookmarks' | 'tutor'
+  // Views: 'chapters' | 'years' | 'practice' | 'mock' | 'bookmarks' | 'auth'
   const [activeView, setActiveView] = useState('chapters');
+  const [authMode, setAuthMode] = useState('login');
   const [practiceTarget, setPracticeTarget] = useState(null); // { type: 'chapter'|'session', id }
   const [activeMock, setActiveMock] = useState(null); // { title, questionIds, durationMins }
   const [profileOpen, setProfileOpen] = useState(false);
-  const [botOpen, setBotOpen] = useState(false);
   const [serverHasKey, setServerHasKey] = useState(false);
-  const [queuedPrompt, setQueuedPrompt] = useState(null);
 
   useEffect(() => {
-    checkServerGeminiHealth().then((health) => {
-      setServerHasKey(Boolean(health?.hasServerKey));
-    });
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((health) => {
+        if (health) setServerHasKey(Boolean(health.hasServerKey));
+      })
+      .catch(() => {});
   }, []);
-
-  const geminiConnected = serverHasKey || Boolean(state.gemini.apiKey?.trim());
 
   const handleNavigate = useCallback((view) => {
     setActiveView(view);
     if (view !== 'practice') setPracticeTarget(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenAuth = useCallback((mode = 'login') => {
+    setAuthMode(mode);
+    setActiveView('auth');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -67,34 +75,6 @@ export default function App() {
     setActiveView('mock');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
-
-  const openBotWithPrompt = useCallback(
-    (promptText, autoSend = true) => {
-      if (promptText) {
-        setQueuedPrompt({ text: promptText, autoSend });
-      }
-      if (activeView !== 'tutor') {
-        setBotOpen(true);
-      }
-    },
-    [activeView]
-  );
-
-  const handleAskGeminiQuestion = useCallback(
-    (question, userAttempt) => {
-      const optionsBlock =
-        question.type === 'mcq'
-          ? '\nOptions:\n' + question.options.map((o) => `- (${o.id}) ${o.text}`).join('\n')
-          : '';
-      const attemptLine =
-        userAttempt !== undefined && userAttempt !== null && String(userAttempt).trim() !== ''
-          ? `\nMy attempt: ${userAttempt}`
-          : '';
-      const prompt = `Help me solve this JEE Main ${question.subject.toUpperCase()} (${question.topic}) question step-by-step and point out any common exam traps.\n\n**Question:** ${question.prompt}${optionsBlock}${attemptLine}\n**Official Answer:** ${question.answer}${question.unit ? ' ' + question.unit : ''}`;
-      openBotWithPrompt(prompt, true);
-    },
-    [openBotWithPrompt]
-  );
 
   const practiceData = useMemo(() => {
     if (!practiceTarget) return null;
@@ -118,6 +98,19 @@ export default function App() {
     };
   }, [practiceTarget]);
 
+  if (!state.authUser) {
+    return (
+      <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background transition-colors duration-theme-switch px-4 sm:px-page-margin py-6">
+        <AuthPage
+          initialMode={authMode}
+          onLogin={loginUser}
+          onRegister={registerUser}
+          onSuccess={() => handleNavigate('chapters')}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background transition-colors duration-theme-switch">
       <Header
@@ -126,8 +119,9 @@ export default function App() {
         theme={state.theme}
         onToggleTheme={toggleTheme}
         onOpenProfile={() => setProfileOpen(true)}
+        onOpenAuth={handleOpenAuth}
+        authUser={state.authUser}
         bookmarkCount={state.bookmarks.length}
-        geminiConnected={geminiConnected}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-page-margin py-8 sm:py-10 pb-24">
@@ -143,7 +137,6 @@ export default function App() {
             onOpenChapter={handleOpenChapter}
             onOpenSession={handleOpenSession}
             onStartMock={handleStartMock}
-            onOpenBot={(prompt) => openBotWithPrompt(prompt, Boolean(prompt))}
           />
         )}
 
@@ -161,8 +154,6 @@ export default function App() {
             onClearAttempt={clearAttempt}
             onToggleBookmark={toggleBookmark}
             onSaveNote={saveNote}
-            onAskGeminiQuestion={handleAskGeminiQuestion}
-            onOpenBotWithPrompt={(p) => openBotWithPrompt(p, true)}
           />
         )}
 
@@ -174,7 +165,6 @@ export default function App() {
             onStartMock={handleStartMock}
             onExitMock={() => setActiveMock(null)}
             onCompleteMock={addMockResult}
-            onAskGeminiQuestion={handleAskGeminiQuestion}
           />
         )}
 
@@ -185,35 +175,21 @@ export default function App() {
             notes={state.notes}
             onToggleBookmark={toggleBookmark}
             onOpenChapter={handleOpenChapter}
-            onAskGeminiQuestion={handleAskGeminiQuestion}
           />
         )}
 
-        {activeView === 'tutor' && (
-          <GeminiBotWidget
-            fullPage
-            isOpen
-            onOpen={() => {}}
-            onClose={() => {}}
-            onCollapseToWidget={() => {
-              handleNavigate('chapters');
-              setBotOpen(true);
-            }}
-            messages={state.chatMessages}
-            setMessages={setChatMessages}
-            geminiConfig={state.gemini}
-            onUpdateGeminiConfig={updateGeminiConfig}
-            serverHasKey={serverHasKey}
-            queuedPrompt={queuedPrompt}
-            onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
+        {activeView === 'auth' && (
+          <AuthPage
+            initialMode={authMode}
+            onLogin={loginUser}
+            onRegister={registerUser}
+            onSuccess={() => handleNavigate('chapters')}
+            onBackToPortal={() => handleNavigate('chapters')}
           />
         )}
       </main>
 
-      <Footer
-        onOpenBot={() => openBotWithPrompt('', false)}
-        onNavigate={handleNavigate}
-      />
+      <Footer onNavigate={handleNavigate} />
 
       <ProfileModal
         open={profileOpen}
@@ -225,27 +201,16 @@ export default function App() {
         bookmarks={state.bookmarks}
         mockHistory={state.mockHistory}
         onResetProgress={resetProgress}
+        authUser={state.authUser}
+        onLogout={logoutUser}
+        onOpenAuth={handleOpenAuth}
       />
 
-      {activeView !== 'tutor' && (
-        <GeminiBotWidget
-          fullPage={false}
-          isOpen={botOpen}
-          onOpen={() => setBotOpen(true)}
-          onClose={() => setBotOpen(false)}
-          onExpandFullPage={() => {
-            setBotOpen(false);
-            handleNavigate('tutor');
-          }}
-          messages={state.chatMessages}
-          setMessages={setChatMessages}
-          geminiConfig={state.gemini}
-          onUpdateGeminiConfig={updateGeminiConfig}
-          serverHasKey={serverHasKey}
-          queuedPrompt={queuedPrompt}
-          onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
-        />
-      )}
+      <GeneralChatBot
+        geminiConfig={state.gemini}
+        onUpdateGeminiConfig={updateGeminiConfig}
+        serverHasKey={serverHasKey}
+      />
     </div>
   );
 }

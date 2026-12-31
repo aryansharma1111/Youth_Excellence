@@ -36,8 +36,6 @@ export function ChapterPractice({
   onClearAttempt,
   onToggleBookmark,
   onSaveNote,
-  onAskGeminiQuestion,
-  onOpenBotWithPrompt,
 }) {
   const [tab, setTab] = useState(questions.length > 0 ? 'pyqs' : 'formulas');
   const [viewLayout, setViewLayout] = useState('list'); // 'list' | 'focus'
@@ -361,15 +359,6 @@ export function ChapterPractice({
                 {showSol ? 'Hide Solution' : 'View Solution'}
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => onAskGeminiQuestion(q, attempt?.answer || localVal)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container hover:bg-light-secondary hover:text-light-on-secondary dark:hover:bg-dark-secondary dark:hover:text-dark-on-secondary transition-colors font-label text-label-md"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Ask Gemini
-            </button>
           </div>
 
           {/* Personal Note Drawer */}
@@ -437,20 +426,6 @@ export function ChapterPractice({
               <span className="px-3 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                 {solvedInSet}/{questions.length} Solved · {correctInSet} Correct
               </span>
-            )}
-            {chapter && (
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenBotWithPrompt(
-                    `Give me a concise JEE Main rapid revision summary and 3 most important exam tips for "${chapter.name}" (${chapter.unit}).`
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors font-label text-label-md"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Revise with Gemini
-              </button>
             )}
           </div>
         </div>
@@ -656,17 +631,6 @@ export function ChapterPractice({
                               <span className="font-mono text-label-sm text-light-secondary dark:text-dark-secondary">
                                 Page {pg.page} of {activeDoc.pageCount}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenBotWithPrompt(
-                                    `Explain and summarize the key JEE Main concepts & formulas from these ${chapter.name} notes (Page ${pg.page}):\n\n${pg.text.slice(0, 2200)}`
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-[11px]"
-                              >
-                                <Sparkles className="w-3 h-3" /> Explain Page with Gemini
-                              </button>
                             </div>
                             <pre className="whitespace-pre-wrap font-body text-body-md leading-relaxed text-light-on-surface dark:text-dark-on-surface">
                               {pg.text}
@@ -681,34 +645,20 @@ export function ChapterPractice({
             );
           })()}
 
-          <div className="p-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Key Syllabus Topics Covered
-              </h3>
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {chapter.topics.map((t) => (
-                  <span
-                    key={t}
-                    className="px-2.5 py-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
+          <div className="p-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
+            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Key Syllabus Topics Covered
+            </h3>
+            <div className="flex flex-wrap gap-1.5 mt-1">
+              {chapter.topics.map((t) => (
+                <span
+                  key={t}
+                  className="px-2.5 py-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  {t}
+                </span>
+              ))}
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                onOpenBotWithPrompt(
-                  `Generate 3 fresh JEE Main practice questions (2 MCQ + 1 Numerical) with hidden-until-I-ask hints for "${chapter.name}".`
-                )
-              }
-              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors font-label text-label-md"
-            >
-              <Sparkles className="w-4 h-4" />
-              Generate More Qs with Gemini
-            </button>
           </div>
         </div>
       )}
@@ -717,22 +667,10 @@ export function ChapterPractice({
       {tab === 'pyqs' && (
         <div className="flex flex-col gap-5">
           {questions.length === 0 ? (
-            <div className="p-8 rounded-md border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-center flex flex-col items-center gap-3">
+            <div className="p-8 rounded-md border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-center flex flex-col items-center gap-2">
               <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Formula sheet is ready — ask Gemini for instant practice questions on this chapter!
+                Formula sheet is ready in the Notes tab — PYQs for this chapter will be added soon.
               </p>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenBotWithPrompt(
-                    `Create 3 realistic JEE Main questions with step-by-step solutions for "${title}".`
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
-              >
-                <Sparkles className="w-4 h-4" />
-                Practice with Gemini AI
-              </button>
             </div>
           ) : (
             <>

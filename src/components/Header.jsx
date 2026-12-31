@@ -4,10 +4,10 @@ import {
   CalendarDays,
   Bookmark,
   Timer,
-  Bot,
   Moon,
   Sun,
   UserCircle2,
+  LogIn,
   Menu,
   X,
 } from 'lucide-react';
@@ -18,7 +18,6 @@ const NAV_ITEMS = [
   { id: 'years', label: 'Year-wise', icon: CalendarDays },
   { id: 'mock', label: 'Mock Tests', icon: Timer },
   { id: 'bookmarks', label: 'Bookmarks', icon: Bookmark },
-  { id: 'tutor', label: 'Gemini Tutor', icon: Bot },
 ];
 
 export function Header({
@@ -27,8 +26,9 @@ export function Header({
   theme,
   onToggleTheme,
   onOpenProfile,
+  onOpenAuth,
+  authUser,
   bookmarkCount,
-  geminiConnected,
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
@@ -79,14 +79,6 @@ export function Header({
                     {bookmarkCount}
                   </span>
                 )}
-                {id === 'tutor' && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      geminiConnected ? 'bg-success' : 'bg-warning'
-                    }`}
-                    title={geminiConnected ? 'Gemini API Ready' : 'Set API Key to activate Gemini'}
-                  />
-                )}
               </button>
             );
           })}
@@ -103,14 +95,35 @@ export function Header({
             {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container hover:text-light-on-primary-container dark:hover:text-dark-on-primary-container transition-colors duration-hover-color font-label text-label-lg"
-          >
-            <UserCircle2 className="w-[18px] h-[18px]" />
-            <span>Profile</span>
-          </button>
+          {authUser ? (
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container hover:text-light-on-primary-container dark:hover:text-dark-on-primary-container transition-colors duration-hover-color font-label text-label-lg"
+            >
+              <UserCircle2 className="w-[18px] h-[18px]" />
+              <span>{authUser.name || 'Profile'}</span>
+            </button>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                aria-label="Open profile and analytics"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-hover-color"
+              >
+                <UserCircle2 className="w-[18px] h-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95 transition-opacity font-label text-label-lg"
+              >
+                <LogIn className="w-[16px] h-[16px]" />
+                <span>Sign In</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
@@ -160,6 +173,19 @@ export function Header({
             <UserCircle2 className="w-4 h-4" />
             Profile &amp; Analytics
           </button>
+          {!authUser && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenAuth('login');
+              }}
+              className="sm:hidden flex items-center gap-2 px-3 py-2.5 rounded-md font-label text-label-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+            >
+              <LogIn className="w-4 h-4" />
+              Sign In / Register
+            </button>
+          )}
         </div>
       )}
     </header>

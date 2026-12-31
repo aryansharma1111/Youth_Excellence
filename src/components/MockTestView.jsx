@@ -31,7 +31,6 @@ export function MockTestView({
   onStartMock,
   onExitMock,
   onCompleteMock,
-  onAskGeminiQuestion,
 }) {
   // Setup builder state when activeMock is null
   const [selectedSubjects, setSelectedSubjects] = useState(['physics', 'chemistry', 'maths']);
@@ -477,13 +476,6 @@ export function MockTestView({
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onAskGeminiQuestion(q, ans)}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" /> Ask Gemini
-                  </button>
                 </div>
                 <div className="font-body text-body-md">
                   <MathText text={q.prompt} />
